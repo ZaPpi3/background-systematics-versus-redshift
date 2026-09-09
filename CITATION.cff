@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you reference this paper, please cite it as below."
+title: "Background Systematics Versus Redshift: A Diagnostic Study of NIRCam Dropout Selection in SMACS J0723.3-7327 and JADES/GOODS-S"
+authors:
+  - family-names: Jarvis
+    given-names: Paul
+    email: mrpaulwjarvis@gmail.com
+date-released: "2026-07-15"
+license: MIT
+type: software
+keywords:
+  - JWST
+  - NIRCam
+  - high-redshift galaxies
+  - photometric redshift
+  - dropout selection
+  - systematic errors

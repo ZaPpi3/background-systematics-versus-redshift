@@ -1,0 +1,8 @@
+numpy==2.4.6
+scipy==1.17.1
+astropy==8.0.1
+photutils==3.0.0
+astroquery==0.4.11
+matplotlib==3.10.9
+eazy
+requests==2.34.2

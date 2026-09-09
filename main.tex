@@ -1,0 +1,578 @@
+\documentclass[11pt]{article}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float} % for [H] - keeps figures/tables where they're placed in the source instead of drifting to the end
+\graphicspath{{figures/}}
+\newcommand{\farcs}{\ensuremath{.\!\!^{\prime\prime}}} % arcsecond-decimal notation (AASTeX provides this natively; article does not)
+
+\title{Background Systematics Versus Redshift:\\
+A Diagnostic Study of NIRCam Dropout Selection in\\
+SMACS J0723.3$-$7327 and JADES/GOODS-S}
+
+\author{Paul Jarvis \\
+Independent Researcher, UK \\
+\texttt{mrpaulwjarvis@gmail.com}}
+
+\date{July 15, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We build a two-band (F090W/F444W) Lyman-break dropout pipeline and apply
+it to JWST NIRCam imaging of the SMACS J0723.3$-$7327 cluster field and
+the JADES/GOODS-S deep field. A first-pass run, using each mosaic's own
+whole-image sigma-clipped background as the noise reference - standard
+practice for this class of search - identifies two candidates with
+photometric redshifts near $z\sim10$: SMACS J0723.3$-$7327 candidate 535
+($z=9.80$-$9.91$, two independent SED template libraries agreeing
+closely) and JADES candidate \#589 ($z=10.25$-$10.36$, again with close
+agreement). We show this reading does not survive scrutiny. Every NIRCam
+I2D mosaic used here combines two physically distinct detector modules,
+confirmed directly from each mosaic's own exposure-level metadata; a
+random-field-position control test shows the two modules do not share a
+single background level to within the mosaic's own photon noise, at a
+scale that - once integrated over this pipeline's photometric aperture
+- amounts to a 13-21$\sigma$-equivalent systematic on exactly the
+low-significance measurements the dropout criterion depends on, dwarfing
+the nominal non-detection threshold. Correcting for this and re-fitting:
+candidate 535 moves to $z=2.32$-$2.53$; candidate \#589 moves to
+$z=2.67$, with both template libraries now agreeing exactly. For \#589 we
+obtain independent confirmation from archival \emph{Hubble Space
+Telescope} imaging - real, significant detections in four separate
+optical bands, from an instrument sharing no systematics with NIRCam -
+with the cross-check method itself validated on an already
+spectroscopically-confirmed $z=6.57$ source in the same field, whose
+photometric break lands exactly where that redshift predicts. One
+candidate does survive this scrutiny: SMACS J0723.3$-$7327 \#2180 remains
+a clean non-detection under every background convention tested and is
+favored at $z\approx8.3$ by two independent template libraries that,
+before correction, had disagreed by a factor of $\sim2$ in $(1+z)$; we
+find no pre-existing archival data of any kind at its position with which
+to test it further. Re-running the full corrected pipeline reduces the
+raw SMACS J0723.3$-$7327 candidate count from 35 to 13 (32 to 11 after
+deduplication), most of the difference accounted for by this systematic
+and by a previously-identified concentration-based photometric artifact;
+full triage of the survivors leaves \#2180 as the field's only genuinely
+new, uncatalogued candidate. The equivalent rerun across JADES/GOODS-S's
+24 non-artifact-contaminated tiles gives a different answer: 148 raw
+candidates, but full vetting (concentration cut, SIMBAD, and the JADES
+team's own photometric catalog) resolves every one to either an artifact
+or an already-known source, leaving zero new candidates. We present the
+resulting diagnostic toolkit - a random-position control test, direct
+module-metadata confirmation, and independent non-NIRCam cross-checks -
+as a reusable method for this class of search, and the two reversed
+candidates as a concrete illustration of how readily a dropout pipeline
+can produce a numerically compelling but systematics-driven
+high-redshift result.
+\end{abstract}
+
+\section{Introduction}
+
+Photometric dropout selection - a source bright in a red NIRCam band but
+undetected in a bluer one, the signature of the Lyman break redshifted
+across the gap between the two filters - has been the primary discovery
+channel for the highest-redshift galaxy candidates found by JWST. The
+method's validity rests entirely on one claim: that a reported
+non-detection in the blue band is a clean statistical statement, not an
+artifact of how the background was estimated. This is not usually
+treated as a live question. In this paper we treat it as one, build the
+natural pipeline for this kind of search, and subject its own headline
+results to an escalating series of controls - a random-field-position
+test, direct confirmation via mosaic metadata, an independent
+archival-imaging cross-check, and a full-candidate-list rerun - that
+test which parts of a first-pass dropout catalog actually survive.
+
+We report both parts in full: the first-pass candidates are real outputs
+of a standard-practice pipeline and the starting point for the
+investigation, not results we ultimately stand behind unqualified.
+
+\section{Data}
+
+We use archival JWST NIRCam Stage 3 (I2D) mosaics from two programs,
+downloaded via the Mikulski Archive for Space Telescopes (MAST):
+
+\begin{itemize}
+    \item \textbf{SMACS J0723.3$-$7327} (Early Release Observations,
+    program 2736, and program 4043), F090W, F115W, F150W, F200W, and
+    F444W across two overlapping pointings.
+    \item \textbf{JADES/GOODS-S} (program 1180), a full-proposal pull
+    (25 pointings, F090W through F444W).
+\end{itemize}
+
+For SMACS J0723.3$-$7327 we additionally use public archival products
+from the RELICS \emph{HST} treasury survey \cite{Coe2019,Sharon2023}: a
+spectroscopic redshift catalog \cite{Noirot2023}, Lenstool and glafic
+strong-lensing magnification maps, and ACS/WFC3 imaging (F435W, F606W,
+F775W, F814W, F105W). For GOODS-S we use the Hubble Legacy Field v2.0
+mosaic \cite{Illingworth2016,Whitaker2019}.
+
+\section{Pipeline}
+
+\subsection{Source detection and photometry}
+
+For each paired (F090W + F444W, plus an opportunistic third ``mid'' band
+where available) pointing, we detect compact sources in the red (F444W)
+mosaic with DAOStarFinder \cite{Bradley2023,Stetson1987}, thresholded at
+$4\sigma$ above a masked, sigma-clipped background estimate - masking
+is necessary because the no-coverage padding at a mosaic's edge (a
+$\sim$13-15\% population in these mosaics) otherwise pulls the
+sigma-clipped statistic to a self-consistent but wrong fixed point,
+inflating the reported noise by up to $19\times$. Detections whose
+neighborhood touches a no-coverage region in either mosaic are rejected.
+Each detection's position is reprojected via each mosaic's own WCS onto
+the other mosaic's native pixel grid, with local re-centroiding in the
+blue band.
+
+\subsection{Selection criteria}
+
+A candidate must satisfy: (1) red-band significance $>10\sigma$; (2)
+blue-band significance $<1.5\sigma$; and (3) a concentration index (flux
+within a 4~px aperture divided by flux within a 10~px aperture, both
+centered on the red-band detection) $\geq0.65$, rejecting extended
+sources, blends, and lensed arcs. Where a third band is available, we
+classify the blue-to-red SED shape into a coarse three-way scheme
+(break-beyond-mid / break-between-blue-mid / smooth-dusty-interloper-like)
+using the same 1.5/10$\sigma$ thresholds.
+
+\section{Results}
+
+This section is organized in two parts, deliberately.
+Sec.~\ref{sec:firstpass} reports the first-pass candidate list this
+pipeline produces using its original, whole-image background convention
+- the kind of result a natural implementation of this method produces,
+and the kind that is easy to over-interpret. Sec.~\ref{sec:controls} then
+reports an escalating series of controls that test which parts of that
+first-pass picture survive: a random-position test for whether the
+systematic is source-specific or field-wide; direct metadata confirmation
+of its physical origin; independent, non-NIRCam archival cross-checks;
+and a full-pipeline rerun. We report both in full.
+
+\subsection{First-pass candidates} \label{sec:firstpass}
+
+Two candidates stood out with the pipeline's original whole-image
+background convention. \textbf{SMACS J0723.3$-$7327 \#535}: a clean
+non-detection in F090W ($-3.66\sigma$) and in a first F115W epoch
+($-3.59\sigma$ to $+34.8\sigma$, depending on epoch and correction stage;
+see Sec.~\ref{sec:controls}), a strong detection from F150W onward, and
+an EAZY \cite{Brammer2008} SED fit giving $z=9.80$
+(\texttt{eazy\_v1.3} templates) to $z=9.91$
+(\texttt{fsps\_QSF\_12\_v3}), with a $\Delta\chi^2<1$ range of
+$z\approx9.5$-$12.2$ in both. \textbf{JADES \#589}: a clean non-detection
+in F090W ($-1.85\sigma$) and F115W ($-5.66\sigma$), a real, relatively
+flat detection from F150W through F444W (8.3-15.1$\sigma$), and an EAZY
+fit giving $z=10.25$ (\texttt{fsps\_QSF\_12\_v3}) to $z=10.36$
+(\texttt{eazy\_v1.3}), $\Delta\chi^2<1$ range $z\approx9.9$-$10.6$ -
+tighter than \#535's, using 7 photometric bands rather than 4. Neither
+candidate has a match in SIMBAD, Gaia, or the dedicated photometric
+catalogs available for each field.
+
+\subsection{Escalating controls} \label{sec:controls}
+
+\subsubsection{Does the background systematic generalize beyond one candidate?}
+
+Re-measuring every band of every established candidate (287, 302, 535,
+2180, and two additional candidates from an independent full-field pixel
+scan, plus \#589 and \#809 in JADES) with a local-box background instead
+of the whole-image median, every single blue-band measurement flips
+toward detection - not a mix of some moving up and some down, all in the
+same direction, across two unrelated fields. That directional uniformity
+is itself evidence against a per-candidate explanation (e.g., an
+individual bright neighbor) and toward a field-wide effect.
+
+\subsubsection{Random-position control test}
+
+We measure the same local-annulus-vs-global-median offset at 60 random
+field positions per mosaic - not candidate positions, removing any
+source-selection bias - skipping positions whose annulus touches
+no-coverage. The offsets are not centered on zero with sampling-noise
+scatter: SMACS J0723.3$-$7327's F090W mosaic gives a mean offset of
+$+0.0042$ with scatter $0.0135$, and JADES's gives $+0.0034$ with scatter
+$0.0178$, both roughly $2\times$ the mosaics' own per-pixel photon-noise
+std ($0.0087$ and $0.0085$ respectively) and roughly $30\times$ larger
+than the sampling noise expected of a $\sim575$-pixel local-annulus
+median if the background were spatially uniform. This is real spatial
+structure in the background level, present at random positions
+unconnected to any candidate, not annulus sampling noise and not a
+per-source artifact.
+
+\subsubsection{Spatial structure and direct metadata confirmation}
+
+Binning each mosaic into a coarse grid of local sigma-clipped medians
+shows two large, sharply-bounded regions with different background
+levels - not a smooth gradient - separated by each mosaic's own
+no-coverage gap, in all four mosaics checked (SMACS J0723.3$-$7327 and
+JADES, F090W and F444W; Fig.~\ref{fig:bg_structure}). This is the visual
+signature of a two-population offset, not diffuse astrophysical
+structure. We confirm this directly, not by inference: every I2D
+mosaic's own \texttt{HDRTAB} metadata extension lists each input
+exposure's detector module, and every mosaic checked genuinely combines
+two physically separate NIRCam modules imaging adjacent-but-distinct sky
+patches - SMACS J0723.3$-$7327's \texttt{jw04043-o001\_t001} field is an
+exact 32/32 exposure split between module~A and module~B (64 exposures),
+JADES's \texttt{jw01180-o029\_t028} is 24/24 (48 exposures). Clustering
+the grid-cell medians into two populations gives a between-population
+background offset of order $1$-$1.5\times$ the mosaic's own whole-image
+noise std for F090W in both fields, which, integrated over this
+pipeline's $\sim200$-pixel blue-band aperture, is a
+\textbf{13-21$\sigma$-equivalent systematic} - far larger than the
+$1.5\sigma$ non-detection threshold the selection criteria depend on. We
+do not distinguish here whether the underlying cause is a genuine (if
+small) astrophysical background difference between the two adjacent sky
+patches or a flux-calibration offset between the two modules' detector
+sets; either way, a single whole-mosaic median silently averages across a
+structure the pipeline's own selection criteria are highly sensitive to.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{control1_background_structure_map.png}
+\caption{Coarse spatial map of local sigma-clipped background medians,
+relative to each mosaic's own whole-image median and std, for all four
+mosaics checked. Two large, sharply-bounded regions are visible in every
+panel, separated by each mosaic's own no-coverage gap - the visual
+signature of a two-population (module A/B) offset, not a smooth
+astrophysical gradient.}
+\label{fig:bg_structure}
+\end{figure}
+
+\subsubsection{Three-way background-convention comparison}
+
+To check this is not itself an artifact of small-annulus sampling noise,
+we compare blue-band significance under three conventions - the
+original whole-image median, a small annulus ($r_{\rm in}=1.5\times$,
+$r_{\rm out}=2.25\times$ the aperture radius), and a larger $101\times101$
+pixel box - for eight established candidates. The two local conventions
+agree with each other and disagree sharply with the whole-image
+convention in every case but one (Table~\ref{tab:convention_comparison}),
+consistent with real structure rather than annulus-scale sampling noise,
+which the larger box (averaging $\sim5\times$ more pixels) would have
+washed out if that were all it was.
+
+\begin{table}[H]
+\centering
+\caption{Blue-band significance under three background conventions.}
+\label{tab:convention_comparison}
+\begin{tabular}{lccc}
+\toprule
+Candidate & Whole-image & Small annulus & $101\times101$ box \\
+\midrule
+287        &  5.66  & 14.24 & 12.16 \\
+302        & $-$1.49 & 15.88 & 11.69 \\
+535        & $-$3.66 &  3.87 &  6.80 \\
+2180       & $-$8.15 &  0.10 & $-$1.83 \\
+pixscan-C  & $-$2.86 &  4.51 &  4.02 \\
+pixscan-D  & $-$7.65 &  3.40 &  3.11 \\
+\#589      & $-$1.85 &  5.43 &  5.21 \\
+\#809      & $-$0.86 &  6.23 &  5.72 \\
+\bottomrule
+\end{tabular}
+\\[4pt]
+\footnotesize Significance ($\sigma$) in the blue (dropout) band. Small
+annulus and $101\times101$ box conventions are defined in
+Sec.~\ref{sec:controls}. \#2180 is the sole candidate that remains a
+clean non-detection under every convention tested.
+\end{table}
+
+\subsubsection{Independent archival confirmation}
+
+For \#589, we measure flux directly from the Hubble Legacy Field v2.0
+mosaic - an independent telescope, instrument, and reduction pipeline
+sharing no systematics with NIRCam - streaming only the pixel rows
+needed around the candidate position via HTTP range requests rather than
+downloading the full $\sim$2.5~GB mosaic per band (Appendix~\ref{sec:appendix}).
+As a validation of the method itself before trusting its result for
+\#589, we first apply it to \#809, an already professionally-confirmed
+$z=6.57$ JADES source \cite{Rieke2023}: its photometric break lands
+between F814W (non-detection) and F850LP/F105W (detection), exactly
+where $(1+6.57)\times1216\,\text{\AA}=0.92\,\mu$m predicts
+(Fig.~\ref{fig:cutout_809}). For \#589 itself, we find real, significant
+detections in four independent optical bands - F435W ($5.59\sigma$),
+F606W ($7.01\sigma$), F775W ($3.98\sigma$), F814W ($4.23\sigma$) - a
+smoothly-varying signal across four adjacent bands, not a single-band
+spike (Fig.~\ref{fig:cutout_589}). For a $z\approx2.67$ source, observed
+0.435-0.814~$\mu$m corresponds to rest-frame $\sim1200$-$2200$~\AA,
+near and redward of Lyman-$\alpha$ - exactly where a real star-forming
+galaxy at that redshift should show flux, and not a wavelength range a
+genuine $z\sim10$ source could have photons in at all.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{cutout_809.png}
+\caption{JADES \#809 candidate cutout, the already spectroscopically
+confirmed $z=6.57$ source used to validate the archival cross-check
+method before applying it to \#589.}
+\label{fig:cutout_809}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{cutout_589.png}
+\caption{JADES \#589 candidate cutout.}
+\label{fig:cutout_589}
+\end{figure}
+
+For SMACS J0723.3$-$7327, we additionally cross-match all established
+candidates against RELICS' public spectroscopic catalog (no matches
+within $1\farcs5$ for any of them - none has been spectroscopically
+targeted by any prior team) and evaluate the RELICS strong-lensing
+magnification maps directly at each candidate position. \#535 and one
+additional candidate (pixscan-C) fall within the lens-modeled region
+with modest magnification ($\mu\approx1.25$-$1.4$, two independent lens
+codes agreeing to $\sim10\%$); \#2180 and the remaining candidates fall
+outside the modeled region entirely, implying $\mu\approx1$ and ruling
+out cluster lensing as an explanation for \#2180's apparent brightness. A
+tight ($2\farcs0$, footprint-overlap) MAST search finds \emph{zero}
+pre-existing archival coverage of any kind - \emph{HST} or otherwise -
+at \#2180's position: unlike \#535 and \#589, its status cannot currently
+be advanced or refuted with any existing public data.
+
+\subsubsection{Refitting with the corrected convention}
+
+Re-fitting \#535 and \#589 with the local-box-corrected photometry: \#535
+moves from $z=9.80$-$9.91$ to $z=2.32$-$2.53$ (the two template
+libraries agree less tightly than before, but both land in the same
+range); \#589 moves from $z=10.25$-$10.36$ to $z=2.67$, with the two
+template libraries now agreeing exactly (Table~\ref{tab:refit}). Both
+corrected fits show a $\chi^2(z)$ curve with a single, deep,
+well-isolated minimum, with the original $z\sim10$ region now disfavored
+by $\Delta\chi^2\approx60$-$100$ - decisively excluded, not merely
+disfavored. \#2180, refit the same way, is the exception: its two
+template libraries, which previously disagreed by a factor of
+$\sim2$ in $(1+z)$ against an uninformatively flat $\chi^2(z)$ curve
+from $z\sim5$-$20$, now agree exactly on $z=8.30$, a real (if modest,
+given only 3 photometric bands) improvement in constraining power under
+the same correction that reversed the other two candidates.
+
+\begin{table}[H]
+\centering
+\caption{Photometric redshift before and after the local-background correction.}
+\label{tab:refit}
+\begin{tabular}{lccc}
+\toprule
+Candidate & $z$ (whole-image bg) & $z$ (local bg) & Bands \\
+\midrule
+535   & 9.80-9.91   & 2.32-2.53 & 4 \\
+\#589 & 10.25-10.36 & 2.67 (exact agreement) & 7 \\
+2180  & 11.2-18.5 (disagreeing) & 8.30 (exact agreement) & 3 \\
+\bottomrule
+\end{tabular}
+\\[4pt]
+\footnotesize Range spans the two EAZY template libraries used
+(\texttt{fsps\_QSF\_12\_v3} and \texttt{eazy\_v1.3}); ``exact agreement''
+indicates the two libraries converge to the same best-fit value to the
+precision quoted.
+\end{table}
+
+\subsubsection{Full-pipeline rerun} \label{sec:rerun}
+
+We re-run the pipeline's real detection code against the SMACS
+J0723.3$-$7327 mosaics with the local-box correction applied to
+blue/mid-band significance specifically (gated behind a cheap
+red-significance and concentration pre-filter, since the correction is
+too expensive to apply to every one of the $\sim$2500-3700 raw
+DAOStarFinder detections per pointing). The raw candidate count drops
+from 35 to 13 (32 to 11 after deduplication). Of the 11 survivors, 5 have
+concentration $>1$ - a physically impossible value, the same artifact
+class independently flagged throughout this pipeline's development -
+confirming that the concentration cut and the background correction
+address independent failure modes. \#2180 survives, consistent with
+every check above. One survivor is an already-published pair of
+high-redshift galaxies ($z=8.85$ and $z=5.01$) first recovered by an
+independent full-field pixel-scan method, a useful cross-method
+consistency check. Four candidates are newly surfaced by this rerun;
+full follow-up (SIMBAD crossmatch and visual inspection) resolves all
+four: two have SIMBAD counterparts and are not new, one shows a faint
+extended streak passing through the aperture in all three bands despite
+numerically passing the concentration cut (likely a lensed-arc fragment
+rather than a point-source dropout, an issue already known for this cut,
+Sec.~\ref{sec:discussion}), and one (\#2978: clean compact morphology,
+deep $-11.1\sigma$ blue non-detection, uncatalogued) received the same
+full workup as \#2180. Its photo-z fit is comparably tight (both template
+libraries agree on $z=8.30$), but its mid-band flux is a marginal
+detection rather than a clean non-detection, and no archival data of any
+kind reaches its position either (photometric or spectroscopic). Given
+this weaker signal quality, we do not treat \#2978 as a confirmed
+candidate here; it is noted for completeness and left for future work.
+
+The equivalent rerun across JADES's 24 non-artifact-contaminated tiles
+gives a genuinely different answer, not merely a smaller one: 148 raw
+candidates (comparable to, not fewer than, the 144 the original
+whole-image convention found across these same tiles - the correction
+moves individual sources' blue significance both up and down depending on
+local structure, and for JADES this happens to roughly cancel in the raw
+count, unlike SMACS J0723.3$-$7327's clean reduction). Of these, 74 have
+concentration $>1$ (the same artifact class); of the remaining 74, 59
+have a SIMBAD counterpart and 13 more match the JADES team's own
+photometric catalog (Rieke et al. 2023, VizieR V/159) despite lacking a
+SIMBAD entry - confirming SIMBAD alone undercounts this field's actual
+catalog coverage. The final 2 candidates uncatalogued by any check show
+the identical hard-edged, blocky, saturated-pixel morphology already
+identified as a systematic JADES artifact class (previously believed
+confined to one excluded, heavily-contaminated tile) - confirming that
+class is not fully confined to that tile after all. \textbf{The net
+result for JADES is zero genuinely new, uncatalogued, non-artifact
+candidates}, in contrast to SMACS J0723.3$-$7327's one survivor.
+
+\section{Discussion} \label{sec:discussion}
+
+This work supports the following:
+
+\begin{enumerate}
+    \item Standard Stage~3 NIRCam mosaics combining multiple detector
+    modules can carry a background-level offset between modules not
+    captured by a single whole-image background statistic, large enough
+    once integrated over a photometric aperture to overturn a nominal
+    $1.5\sigma$ non-detection threshold by an order of magnitude.
+    \item This systematic disproportionately affects exactly the
+    low-significance measurements a dropout criterion depends on, while
+    leaving high-significance red-band detections essentially unaffected
+    - consistent with every established candidate's red-band flux
+    remaining robust across every convention tested.
+    \item Independent, non-NIRCam archival data provides a genuinely
+    independent check, sharing no instrumental systematics with the
+    measurement it corroborates or refutes, and its value is
+    demonstrated concretely here: the same cross-check method that
+    confirmed an already-known redshift (\#809) also independently
+    confirmed the reversal of a previously unconfirmed one (\#589).
+    \item Not every candidate is affected equally, and this
+    heterogeneity is itself evidence for a real, position-dependent
+    systematic rather than a uniform miscalibration: \#2180's
+    non-detection and redshift estimate survived, and improved, under
+    the identical correction that reversed two other candidates.
+    \item The pipeline's existing concentration cut and the background
+    correction reported here address independent failure modes; fixing
+    one does not fix the other, and both remain necessary.
+\end{enumerate}
+
+We do not consider the background-systematic correction applied here to
+be a complete fix. It uses one specific local-background estimator (a
+fixed-size local box), not a rigorously derived per-module split; a more
+principled correction, now that the physical mechanism is confirmed,
+would estimate background separately per module rather than via a local
+box that only approximately tracks the module boundary. We also have not
+yet applied this correction to the full, previously-unvetted candidate
+pool in either field beyond the rerun of Sec.~\ref{sec:rerun}, which is
+exactly where a systematic of this size would matter most.
+
+\section{Conclusion}
+
+We built a two-band NIRCam dropout pipeline, and rather than stop at its
+first headline results, subjected them to an escalating series of
+controls. Two of three examined high-redshift candidates do not survive:
+SMACS J0723.3$-$7327 \#535 and JADES \#589, both initially placed near
+$z\sim10$, are shown - via direct metadata confirmation of a real
+NIRCam module-level background offset, a random-position control ruling
+out a per-source explanation, and independent \emph{HST} imaging sharing
+no systematics with the original measurement - to be $z\sim2.3$-$2.7$
+interlopers. One candidate does survive: SMACS J0723.3$-$7327 \#2180
+remains a clean non-detection under every background convention tested,
+is not measurably magnified by cluster lensing, and is favored at
+$z\approx8.3$ by two independent template libraries with a precision
+that improved, rather than degraded, under the same correction that
+reversed the other two. No archival data of any kind exists at its
+position, so this candidate's status cannot presently be advanced
+further without new observations. The same full-pipeline rerun applied
+to JADES/GOODS-S's uncontaminated tiles turns up no comparable survivor:
+every candidate it produces resolves to either the concentration-based
+artifact class or an already-catalogued source, a useful negative result
+in its own right and a reminder that a corrected pipeline does not
+guarantee new candidates, only more trustworthy ones. We recommend the corrected
+local-background convention described here, and the diagnostic sequence
+used to establish it, for any future dropout search using this class of
+mosaic product.
+
+\section*{Data Availability}
+
+The pipeline, diagnostic scripts, and external cross-match code that
+produce every number and figure in this paper will be made publicly
+available on GitHub upon publication. No proprietary data were used; all
+JWST and \emph{HST} data are publicly available via MAST.
+
+\section*{Acknowledgments}
+
+This work is based on observations made with the NASA/ESA/CSA James Webb
+Space Telescope and the NASA/ESA Hubble Space Telescope. The data were
+obtained from the Mikulski Archive for Space Telescopes (MAST) at the
+Space Telescope Science Institute. We thank the RELICS
+\cite{Coe2019,Sharon2023} and Hubble Legacy Field
+\cite{Illingworth2016,Whitaker2019} teams for making their reduced data
+products and lens models publicly available, and the JADES team
+\cite{Rieke2023} for their public photometric data release. This
+research made use of \texttt{astropy}, \texttt{photutils}
+\cite{Bradley2023}, and \texttt{eazy-py} \cite{Brammer2008}.
+
+\appendix
+\section{Computational pipeline} \label{sec:appendix}
+
+\begin{enumerate}
+    \item Query MAST and download matched F090W/F444W(+mid-band) I2D
+    mosaics for each field.
+    \item Source detection (DAOStarFinder, $4\sigma$ threshold) on the
+    red-band mosaic, using masked sigma-clipped background statistics.
+    \item WCS-based reprojection of each detection onto the blue (and
+    mid, where available) mosaic's own pixel grid, with local
+    re-centroiding.
+    \item Aperture photometry in each band; concentration index; the
+    original local-background contamination diagnostic (an annulus
+    around each red-band detection, reported but not originally used as
+    a selection cut).
+    \item Selection cut (red $>10\sigma$, blue $<1.5\sigma$,
+    concentration $\geq0.65$) and break-shape classification against a
+    third band where available.
+    \item Deduplication of candidates found in overlapping pointings.
+    \item Cross-match against SIMBAD, Gaia, and field-specific
+    photometric-redshift catalogs.
+    \item EAZY SED fitting with two independent template libraries,
+    including a NIRCam encircled-energy aperture correction.
+    \item \textbf{Diagnostic/control pipeline}: random-field-position
+    background control test; coarse spatial binning and visualization of
+    background structure; direct confirmation via each mosaic's
+    \texttt{HDRTAB} exposure-level metadata; three-way background-
+    convention comparison (whole-image, small annulus, medium box);
+    HTTP-range-request streaming of small cutouts from large archival
+    mosaics (RELICS \emph{HST} imaging, Hubble Legacy Field) without
+    downloading full multi-GB files; RELICS lensing-magnification-map
+    evaluation at each candidate position; full-pipeline rerun with the
+    corrected background convention, gated behind a cheap
+    red-significance/concentration pre-filter for computational
+    efficiency.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{Coe2019}
+D.~Coe et al., ``RELICS: Reionization Lensing Cluster Survey,'' Astrophys.\ J.\ \textbf{884}, 85 (2019).
+
+\bibitem{Sharon2023}
+K.~Sharon et al., ``RELICS: A Strong-lens Model of SMACS J0723.3$-$7327,'' Astrophys.\ J.\ Suppl.\ \textbf{264}, 15 (2023).
+
+\bibitem{Noirot2023}
+G.~Noirot et al., ``The first large catalogue of spectroscopic redshifts in Webb's First Deep Field, SMACS J0723.3$-$7327,'' Mon.\ Not.\ R.\ Astron.\ Soc.\ (2023), doi:10.1093/mnras/stad1019.
+
+\bibitem{Illingworth2016}
+G.~Illingworth et al., ``The Hubble Legacy Fields (HLF-GOODS-S) v1.5 Data Products: Combining 2442 Orbits of GOODS-S/CDF-S Region ACS and WFC3/IR Images,'' arXiv:1606.00841 (2016).
+
+\bibitem{Whitaker2019}
+K.~E.~Whitaker et al., ``The Hubble Legacy Field GOODS-S Photometric Catalog,'' Astrophys.\ J.\ Suppl.\ \textbf{244}, 16 (2019).
+
+\bibitem{Rieke2023}
+M.~J.~Rieke et al., ``JADES Initial Data Release for the Hubble Ultra Deep Field: Revealing the Faint Infrared Sky with Deep JWST NIRCam Imaging,'' Astrophys.\ J.\ Suppl.\ \textbf{269}, 16 (2023).
+
+\bibitem{Brammer2008}
+G.~B.~Brammer, P.~G.~van Dokkum, and P.~Coppi, ``EAZY: A Fast, Public Photometric Redshift Code,'' Astrophys.\ J.\ \textbf{686}, 1503 (2008).
+
+\bibitem{Bradley2023}
+L.~Bradley et al., ``astropy/photutils,'' Zenodo (2023), doi:10.5281/zenodo.596036.
+
+\bibitem{Stetson1987}
+P.~B.~Stetson, ``DAOPHOT: A Computer Program for Crowded-Field Stellar Photometry,'' Publ.\ Astron.\ Soc.\ Pac.\ \textbf{99}, 191 (1987).
+
+\end{thebibliography}
+
+\end{document}
